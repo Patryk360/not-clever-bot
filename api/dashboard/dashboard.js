@@ -1,5 +1,5 @@
 "use strict";
-const { hashToken, generateApiKey, getAuthUser } = require("../auth.js");
+const { hashToken, generateApiKey, getAuthUser, getUserKey } = require("../auth.js");
 
 module.exports = (app, db, conn, rethinkdb) => {
     app.get("/", async (req, res) => {
@@ -18,7 +18,7 @@ module.exports = (app, db, conn, rethinkdb) => {
             const user = await getAuthUser(req, conn, rethinkdb);
             if (!user) return res.status(401).json({ error: "Zaloguj się, aby wygenerować klucz API." });
             const apiKey = generateApiKey();
-            await rethinkdb.table("Users").get(user.id).update({ apiKeyHash: hashToken(apiKey) }).run(conn);
+            await rethinkdb.table("Users").get(getUserKey(user)).update({ apiKeyHash: hashToken(apiKey) }).run(conn);
             return res.json({ apiKey });
         } catch (error) {
             console.error("Błąd generowania klucza API:", error);

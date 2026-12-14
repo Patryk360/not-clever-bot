@@ -1,7 +1,7 @@
 "use strict";
 const bcrypt = require("bcrypt");
 const { validateLoginInput } = require("../validation.js");
-const { hashToken, generateToken, sessionCookieOptions, findOne } = require("../auth.js");
+const { hashToken, generateToken, sessionCookieOptions, findOne, getUserKey } = require("../auth.js");
 
 module.exports = (app, db, conn, rethinkdb) => {
     app.get("/", (req, res) => {
@@ -27,7 +27,7 @@ module.exports = (app, db, conn, rethinkdb) => {
             const sessionToken = generateToken();
             const insertResult = await db.insert(rethinkdb, conn, "AuthSessions", {
                 tokenHash: hashToken(sessionToken),
-                userId: user.id,
+                userId: getUserKey(user),
                 createdAt: new Date(),
                 expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
             });

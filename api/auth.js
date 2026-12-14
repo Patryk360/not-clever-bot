@@ -6,6 +6,7 @@ const generateToken = () => crypto.randomBytes(32).toString("hex");
 const generateApiKey = () => `ncb_${crypto.randomBytes(24).toString("hex")}`;
 const isApiKey = (value) => typeof value === "string" && /^ncb_[a-f0-9]{48}$/.test(value);
 const isGuestKey = (value) => typeof value === "string" && /^guest:[a-f0-9-]{36}$/.test(value);
+const getUserKey = (user) => (user ? user.id ?? user.name ?? null : null);
 
 const sessionCookieOptions = () => ({
     httpOnly: true,
@@ -28,6 +29,7 @@ const getAuthUser = async (req, conn, rethinkdb) => {
     if (!authSession || new Date(authSession.expiresAt).getTime() < Date.now()) return null;
     const user = await rethinkdb.table("Users").get(authSession.userId).run(conn);
     if (!user || !user.verified) return null;
+    user.id = getUserKey(user);
     return user;
 };
 
@@ -35,6 +37,7 @@ const findUserByApiKey = async (apiKey, conn, rethinkdb) => {
     if (!isApiKey(apiKey)) return null;
     const user = await findOne(rethinkdb, conn, "Users", { apiKeyHash: hashToken(apiKey) });
     if (!user || !user.verified) return null;
+    user.id = getUserKey(user);
     return user;
 };
 
@@ -44,6 +47,7 @@ module.exports = {
     generateApiKey,
     isApiKey,
     isGuestKey,
+    getUserKey,
     sessionCookieOptions,
     findOne,
     getAuthUser,

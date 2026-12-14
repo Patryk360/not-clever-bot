@@ -2,7 +2,7 @@
 const crypto = require("crypto");
 const { solver } = require("../brain/mainFunctions.js");
 const { validateChatInput } = require("./validation.js");
-const { isApiKey, isGuestKey, findUserByApiKey } = require("./auth.js");
+const { isApiKey, isGuestKey, findUserByApiKey, getUserKey } = require("./auth.js");
 
 module.exports = (app, db, conn, rethinkdb) => {
     app.post("/", async (req, res) => {
@@ -19,7 +19,7 @@ module.exports = (app, db, conn, rethinkdb) => {
             } else if (isApiKey(key)) {
                 const user = await findUserByApiKey(key, conn, rethinkdb);
                 if (!user) return res.status(403).json({ error: "Nieprawidłowy klucz API." });
-                identity = { sessionKey: `user:${user.id}`, userId: user.id, canTeach: true };
+                identity = { sessionKey: `user:${getUserKey(user)}`, userId: getUserKey(user), canTeach: true };
             } else {
                 return res.status(403).json({ error: "Nieprawidłowy klucz API." });
             }

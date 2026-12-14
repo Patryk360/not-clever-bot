@@ -1,5 +1,5 @@
 "use strict";
-const { hashToken, findOne } = require("../auth.js");
+const { hashToken, findOne, getUserKey } = require("../auth.js");
 
 module.exports = (app, db, conn, rethinkdb) => {
     app.get("/", async (req, res) => {
@@ -13,7 +13,7 @@ module.exports = (app, db, conn, rethinkdb) => {
             if (new Date(user.verificationExpiresAt).getTime() < Date.now()) {
                 return res.status(400).send("Link weryfikacyjny wygasł. Zarejestruj się ponownie.");
             }
-            await rethinkdb.table("Users").get(user.id).update({
+            await rethinkdb.table("Users").get(getUserKey(user)).update({
                 verified: true,
                 verificationTokenHash: null,
                 verificationExpiresAt: null
