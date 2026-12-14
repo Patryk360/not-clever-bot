@@ -9,11 +9,12 @@ $(document).ready(() => {
             retypePassword: $("#retypePasswordVal").val()
         };
         $.post("/dashboard/register", data)
-            .done(() => {
-                alert("Konto utworzone. Sprawdź email, aby je zweryfikować.");
+            .done((response) => {
+                alert(response.message || "Konto utworzone. Sprawdź email, aby je zweryfikować.");
+                window.location.href = "/dashboard/login";
             })
             .fail((request) => {
-                alert(request.responseJSON?.error || "Rejestracja nie jest jeszcze dostępna.");
+                alert(request.responseJSON?.error || "Nie udało się utworzyć konta.");
             })
             .always(() => {
                 $("#progress-bar-delete").remove();

@@ -21,12 +21,14 @@ const loadKnowledge = async (conn, rethinkdb) => {
 };
 
 const teachAnswer = async (question, answer, session, db, conn, rethinkdb) => {
-    const existingCursor = await rethinkdb.table("Knowledge").filter({ question, answer }).run(conn);
+    const ownerId = session.userId || null;
+    const existingCursor = await rethinkdb.table("Knowledge").filter({ question, answer, ownerId }).run(conn);
     const existing = await existingCursor.toArray();
     if (existing.length > 0) return "duplicate";
     const insertResult = await db.insert(rethinkdb, conn, "Knowledge", {
         question,
         answer,
+        ownerId,
         learnedEmotion: session.emotion
     });
     if (!insertResult) return "error";
@@ -39,7 +41,7 @@ module.exports = {
     teachAnswer,
 
     handleNaturalLearning: async (text, originalText, session, db, conn, rethinkdb) => {
-        if (!session.pending_question) return null;
+        if (!session.pending_question || !session.canTeach) return null;
 
         if (["anuluj", "!anuluj", "nie wiem"].includes(text)) {
             session.pending_question = "";

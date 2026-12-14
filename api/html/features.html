@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link href="/bootstrap/css/bootstrap.min.css" rel="stylesheet">
         <link rel="icon" type="image/x-icon" href="/images/logo.png">
-        <title>Dokumentacja - CleverBot API</title>
+        <title>Możliwości - NotCleverBot API</title>
     </head>
     <body class="d-flex flex-column h-100 bg-light">
         <%- include('partials/navbar.html', { }); %>
@@ -13,15 +13,15 @@
         <div class="container flex-grow-1 py-5">
             <div class="text-center mb-5">
                 <h1 class="text-primary fw-bold">Możliwości i Dokumentacja</h1>
-                <p class="text-muted lead">Dowiedz się, jak komunikować się z naszym botem za pomocą prostych zapytań HTTP GET.</p>
+                <p class="text-muted lead">Dowiedz się, jak komunikować się z naszym botem za pomocą zapytań HTTP POST.</p>
             </div>
-            
+
             <div class="row g-4 mb-5 row-cols-1 row-cols-lg-3">
                 <div class="col">
                     <div class="d-flex align-items-center text-center flex-column p-4 bg-white rounded-4 shadow-sm h-100 border border-light">
                         <div class="fs-1 mb-3">🧠</div>
                         <h3 class="fw-bold text-dark">Auto-Nauka</h3>
-                        <p class="text-muted mt-2">Bot uczy się w locie. Jeśli czegoś nie wie, dopyta Cię o odpowiedź i zapisze ją w bazie danych.</p>
+                        <p class="text-muted mt-2">Bot uczy się w locie. Jeśli czegoś nie wie, dopyta Cię o odpowiedź i zapisze ją w bazie danych. Uczyć mogą zalogowani użytkownicy z kluczem API.</p>
                     </div>
                 </div>
                 <div class="col">
@@ -44,15 +44,13 @@
 
             <div class="bg-white p-5 rounded-4 shadow-sm border border-light">
                 <h2 class="text-primary fw-bold mb-4 text-center">Jak wysyłać zapytania?</h2>
-                <p class="text-center text-muted mb-5">Nasz bot przyjmuje zapytania za pomocą parametru <code>sentence</code> w adresie URL.</p>
+                <p class="text-center text-muted mb-5">Wyślij POST na <code>/api/response</code> z JSON-em: <code>{"sentence": "...", "key": "ncb_..."}</code>. Klucz API wygenerujesz w dashboardzie po zalogowaniu. Bez klucza rozmowa działa jako gość, ale bez uczenia bota.</p>
 
                 <div class="row g-4">
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 border">
                             <h5 class="fw-bold">💬 Zwykła rozmowa</h5>
-                            <code class="d-block bg-dark text-info p-2 rounded mt-2">
-                                /api/response?sentence=Cześć co tam?&key=TEST
-                            </code>
+                            <code class="d-block bg-dark text-info p-2 rounded mt-2">{"sentence": "Cześć, co tam?", "key": "ncb_twój_klucz"}</code>
                             <small class="text-muted d-block mt-2">Bot sprawdzi bazę wiedzy i odpowie naturalnie.</small>
                         </div>
                     </div>
@@ -60,19 +58,15 @@
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 border">
                             <h5 class="fw-bold">🧮 Matematyka</h5>
-                            <code class="d-block bg-dark text-info p-2 rounded mt-2">
-                                /api/response?sentence=Ile to 10*5?&key=TEST
-                            </code>
-                            <small class="text-muted d-block mt-2">Zwróci wynik: 50 (pamiętaj o kodowaniu znaku + jako %2B).</small>
+                            <code class="d-block bg-dark text-info p-2 rounded mt-2">{"sentence": "Ile to 10*5?", "key": "ncb_twój_klucz"}</code>
+                            <small class="text-muted d-block mt-2">Zwróci wynik: 50.</small>
                         </div>
                     </div>
 
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 border">
                             <h5 class="fw-bold">🌐 Szukanie informacji</h5>
-                            <code class="d-block bg-dark text-info p-2 rounded mt-2">
-                                /api/response?sentence=Polska&key=TEST
-                            </code>
+                            <code class="d-block bg-dark text-info p-2 rounded mt-2">{"sentence": "Co to jest Polska?", "key": "ncb_twój_klucz"}</code>
                             <small class="text-muted d-block mt-2">Bot pobierze wstęp z Wikipedii na temat podanego hasła.</small>
                         </div>
                     </div>
@@ -80,10 +74,8 @@
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 border">
                             <h5 class="fw-bold">✍️ Uczenie bota</h5>
-                            <code class="d-block bg-dark text-info p-2 rounded mt-2">
-                                /api/response?sentence=Moja odpowiedź&key=TEST
-                            </code>
-                            <small class="text-muted d-block mt-2">Wyślij odpowiedź zaraz po tym, jak bot zapyta "Co powinienem odpowiedzieć?".</small>
+                            <code class="d-block bg-dark text-info p-2 rounded mt-2">{"sentence": "Moja odpowiedź", "key": "ncb_twój_klucz"}</code>
+                            <small class="text-muted d-block mt-2">Wyślij odpowiedź zaraz po tym, jak bot zapyta "Co mam na to mówić?".</small>
                         </div>
                     </div>
                 </div>

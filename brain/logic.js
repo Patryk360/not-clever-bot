@@ -7,12 +7,14 @@ const { handleTime, handleWeather, handleMath, handleWikipedia, handleMinigames 
 const { handleNaturalLearning, findAnswer } = require("./knowledge");
 
 module.exports = {
-    solverLogic: async (sentence, apiKey, textEmotionScore, db, conn, rethinkdb) => {
+    solverLogic: async (sentence, identity, textEmotionScore, db, conn, rethinkdb) => {
         const rawText = sentence.toLowerCase().trim();
         const text = normalizeChatText(rawText);
         const originalText = sentence.trim();
 
-        const session = await getSession(apiKey, db, conn, rethinkdb);
+        const session = await getSession(identity.sessionKey, db, conn, rethinkdb);
+        session.userId = identity.userId || null;
+        session.canTeach = Boolean(identity.canTeach);
         let rawAnswer = null;
 
         rawAnswer = await handleCommands(rawText, originalText, session, db, conn, rethinkdb);
@@ -29,9 +31,14 @@ module.exports = {
         if (!rawAnswer) rawAnswer = await findAnswer(text, session, conn, rethinkdb);
 
         if (!rawAnswer) {
-            rawAnswer = `Nie wiem jak odpowiedzieć na: "${originalText}". Co mam na to mówić?`;
             session.last_matched = "";
-            session.pending_question = originalText;
+            if (session.canTeach) {
+                rawAnswer = `Nie wiem jak odpowiedzieć na: "${originalText}". Co mam na to mówić?`;
+                session.pending_question = originalText;
+            } else {
+                rawAnswer = `Nie wiem jak odpowiedzieć na: "${originalText}". Zaloguj się i użyj swojego klucza API, aby mnie tego nauczyć.`;
+                session.pending_question = "";
+            }
         }
 
         const finalResponse = applyModifiers(rawText, rawAnswer, session);

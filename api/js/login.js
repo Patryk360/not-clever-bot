@@ -7,10 +7,10 @@ $(document).ready(() => {
         };
         $.post("/dashboard/login", data)
             .done(() => {
-                alert("Zalogowano.");
+                window.location.href = "/dashboard";
             })
             .fail((request) => {
-                alert(request.responseJSON?.error || "Logowanie nie jest jeszcze dostępne.");
+                alert(request.responseJSON?.error || "Nie udało się zalogować.");
             });
     });
 });

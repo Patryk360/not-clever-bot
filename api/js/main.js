@@ -2,6 +2,21 @@
 const chatBox = document.getElementById("chat-box");
 const userInput = document.getElementById("user-input");
 const sendButton = document.getElementById("send-btn");
+const apiKeyInput = document.getElementById("api-key-input");
+
+const getChatKey = () => {
+    const apiKey = apiKeyInput ? apiKeyInput.value.trim() : "";
+    if (apiKey) {
+        localStorage.setItem("ncb_api_key", apiKey);
+        return apiKey;
+    }
+    let guestKey = localStorage.getItem("ncb_guest_key");
+    if (!guestKey) {
+        guestKey = `guest:${crypto.randomUUID()}`;
+        localStorage.setItem("ncb_guest_key", guestKey);
+    }
+    return guestKey;
+};
 
 function addMessage(text, sender) {
     const messageElement = document.createElement("div");
@@ -22,9 +37,13 @@ async function sendMessage() {
     if (sendButton) sendButton.disabled = true;
 
     try {
-        const response = await fetch(`/api/response?sentence=${encodeURIComponent(text)}&key=TEST`);
-        if (!response.ok) throw new Error("Problem z odpowiedzią serwera");
+        const response = await fetch("/api/response", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sentence: text, key: getChatKey() })
+        });
         const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Problem z odpowiedzią serwera");
         if (data.response) {
             addMessage(data.response, "bot");
         } else {
@@ -32,7 +51,7 @@ async function sendMessage() {
         }
     } catch (error) {
         console.error("Błąd czatu:", error);
-        addMessage("Błąd połączenia z serwerem! Upewnij się, że bot działa.", "bot");
+        addMessage(error.message || "Błąd połączenia z serwerem! Upewnij się, że bot działa.", "bot");
     } finally {
         userInput.disabled = false;
         if (sendButton) sendButton.disabled = false;
@@ -41,6 +60,7 @@ async function sendMessage() {
 }
 
 if (chatBox && userInput) {
+    if (apiKeyInput) apiKeyInput.value = localStorage.getItem("ncb_api_key") || "";
     if (sendButton) sendButton.addEventListener("click", sendMessage);
     userInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") sendMessage();
