@@ -12,13 +12,15 @@ module.exports = {
     },
 
     handleWeather: async (rawText) => {
-        const weatherMatch = rawText.match(/pogoda w ([\wąćęłńóśźż\-]+)/);
+        const weatherMatch = rawText.match(/pogoda w ([\wąćęłńóśźż\-]+(?: [\wąćęłńóśźż\-]+)?)/);
         if (!weatherMatch) return null;
+        const cityWords = weatherMatch[1].split(" ").filter((word) => !["jutro", "dziś", "dzisiaj", "teraz", "rano", "wieczorem"].includes(word));
+        if (cityWords.length === 0) return null;
         if (!process.env.OPENWEATHER_API_KEY) {
             return "Pogoda jest chwilowo niedostępna, bo nie skonfigurowano klucza API.";
         }
         try {
-            const normalizedCity = normalizeCityName(weatherMatch[1]);
+            const normalizedCity = cityWords.map((word) => normalizeCityName(word)).join(" ");
             const weatherResponse = await axios.get("https://api.openweathermap.org/data/2.5/weather", {
                 params: {
                     q: normalizedCity,
@@ -68,7 +70,7 @@ module.exports = {
 
             if (wikiTriggers.test(originalText)) {
                 query = originalText.replace(wikiTriggers, "").replace(/\?/g, "").trim();
-            } else if (/(on|ona|ono|jego|jej)/i.test(originalText) && session.last_topic && originalText.includes("?")) {
+            } else if (/\b(on|ona|ono|jego|jej)\b/i.test(originalText) && session.last_topic && originalText.includes("?")) {
                 query = session.last_topic;
             }
 

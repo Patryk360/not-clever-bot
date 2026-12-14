@@ -1,13 +1,20 @@
-const { normalizeChatText } = require('./utils');
+"use strict";
+const { normalizeChatText } = require("./utils");
+const { invalidateKnowledgeCache, teachAnswer } = require("./knowledge");
 
 module.exports = {
     handleCommands: async (text, originalText, session, db, conn, rethinkdb) => {
         if (!text.startsWith("!")) return null;
 
         if (text === "!reset") {
-            session.emotion = 0; session.history = []; session.last_topic = ""; session.memory = {};
+            session.emotion = 0;
+            session.history = [];
+            session.last_topic = "";
+            session.memory = {};
+            session.pending_question = "";
+            session.last_matched = "";
             return "Formatowanie dysku... Zresetowałem swój układ logiczny. Kim jesteś?";
-        } 
+        }
         if (text === "!stats") {
             const count = await rethinkdb.table("Knowledge").count().run(conn);
             return `Baza wiedzy: ${count} odpowiedzi. Mój nastrój: ${session.emotion}. Moja osobowość: ${session.personality}.`;
@@ -15,30 +22,44 @@ module.exports = {
         if (text.startsWith("!ucz ")) {
             const parts = originalText.substring(5).split("|");
             if (parts.length === 2) {
-                const q = normalizeChatText(parts[0]);
+                const question = normalizeChatText(parts[0]);
+                const answer = parts[1].trim();
+                if (!question || !answer) return "Zły format! Użyj: !ucz <pytanie> | <odpowiedź>";
                 try {
-                    await db.insert(rethinkdb, conn, "Knowledge", { question: q, answer: parts[1].trim(), learnedEmotion: session.emotion });
+                    const result = await teachAnswer(question, answer, session, db, conn, rethinkdb);
+                    if (result === "error") return "Wystąpił błąd podczas nauki.";
+                    if (result === "duplicate") return "To już wiem! Ta odpowiedź jest już w mojej pamięci.";
                     return `Zapisałem odpowiedź! Będę jej używał w nastroju ~${session.emotion}.`;
-                } catch (e) { console.error("Błąd nauki:", e); return "Wystąpił błąd podczas nauki."; }
-            } else return "Zły format! Użyj: !ucz <pytanie> | <odpowiedź>";
+                } catch (error) {
+                    console.error("Błąd nauki:", error);
+                    return "Wystąpił błąd podczas nauki.";
+                }
+            }
+            return "Zły format! Użyj: !ucz <pytanie> | <odpowiedź>";
         }
         if (text.startsWith("!osobowość ")) {
-            const nowa = text.split(" ")[1];
-            if (["mruk", "optymista", "neutralny"].includes(nowa)) {
-                session.personality = nowa;
-                return `Moja osobowość to od teraz: ${nowa}.`;
-            } else return "Dostępne osobowości: mruk, optymista, neutralny.";
+            const newPersonality = text.split(" ")[1];
+            if (["mruk", "optymista", "neutralny"].includes(newPersonality)) {
+                session.personality = newPersonality;
+                return `Moja osobowość to od teraz: ${newPersonality}.`;
+            }
+            return "Dostępne osobowości: mruk, optymista, neutralny.";
         }
         if (text === "!źle") {
             if (session.last_matched) {
                 try {
                     await rethinkdb.table("Knowledge").filter({ question: session.last_matched }).delete().run(conn);
-                    const resp = `Przepraszam! Wyrzuciłem z pamięci wszystko, co wiedziałem o haśle: "${session.last_matched}". Naucz mnie tego ponownie!`;
+                    invalidateKnowledgeCache();
+                    const response = `Przepraszam! Wyrzuciłem z pamięci wszystko, co wiedziałem o haśle: "${session.last_matched}". Naucz mnie tego ponownie!`;
                     session.last_matched = "";
-                    return resp;
-                } catch (e) { console.error("Błąd usuwania:", e); return "Błąd bazy danych."; }
-            } else return "Nie pamiętam, co przed chwilą powiedziałem, żeby to usunąć!";
+                    return response;
+                } catch (error) {
+                    console.error("Błąd usuwania:", error);
+                    return "Błąd bazy danych.";
+                }
+            }
+            return "Nie pamiętam, co przed chwilą powiedziałem, żeby to usunąć!";
         }
         return "Komendy: !reset, !stats, !ucz, !osobowość <typ>, !źle.";
     }
-}
+};

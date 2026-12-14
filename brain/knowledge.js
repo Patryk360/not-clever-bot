@@ -1,54 +1,95 @@
-const stringSimilarity = require('string-similarity');
-const { normalizeChatText } = require('./utils');
+"use strict";
+const stringSimilarity = require("string-similarity");
+const { normalizeChatText } = require("./utils");
+
+let knowledgeCache = null;
+let knowledgeCacheTime = 0;
+const knowledgeCacheTtlMs = 30 * 1000;
+
+const invalidateKnowledgeCache = () => {
+    knowledgeCache = null;
+    knowledgeCacheTime = 0;
+};
+
+const loadKnowledge = async (conn, rethinkdb) => {
+    if (knowledgeCache && Date.now() - knowledgeCacheTime < knowledgeCacheTtlMs) return knowledgeCache;
+    const cursor = await rethinkdb.table("Knowledge").run(conn);
+    const allKnowledge = await cursor.toArray();
+    knowledgeCache = allKnowledge.filter((entry) => entry && typeof entry.question === "string" && entry.question.length > 0);
+    knowledgeCacheTime = Date.now();
+    return knowledgeCache;
+};
+
+const teachAnswer = async (question, answer, session, db, conn, rethinkdb) => {
+    const existingCursor = await rethinkdb.table("Knowledge").filter({ question, answer }).run(conn);
+    const existing = await existingCursor.toArray();
+    if (existing.length > 0) return "duplicate";
+    const insertResult = await db.insert(rethinkdb, conn, "Knowledge", {
+        question,
+        answer,
+        learnedEmotion: session.emotion
+    });
+    if (!insertResult) return "error";
+    invalidateKnowledgeCache();
+    return "saved";
+};
 
 module.exports = {
+    invalidateKnowledgeCache,
+    teachAnswer,
+
     handleNaturalLearning: async (text, originalText, session, db, conn, rethinkdb) => {
-        if (session.last_response && session.last_response.includes("Nie wiem jak odpowiedzieć na:")) {
-            if (["anuluj", "!anuluj", "nie wiem"].includes(text)) {
-                return "Okej, zapominam o tym pytaniu. Zmieńmy temat!";
-            } else {
-                const match = session.last_response.match(/Nie wiem jak odpowiedzieć na: "(.*?)"/);
-                if (match && match[1]) {
-                    const questionToLearn = normalizeChatText(match[1]);
-                    if (questionToLearn.length > 0) {
-                        try {
-                            await db.insert(rethinkdb, conn, "Knowledge", { 
-                                question: questionToLearn, answer: originalText, learnedEmotion: session.emotion 
-                            });
-                            return `Dzięki! Zrozumiałem. Będę to mówił w nastroju na poziomie: ${session.emotion}.`;
-                        } catch (e) { console.error("Błąd zapisu wyuczonej wiedzy:", e); }
-                    } else return "Zbyt krótka lub niejasna fraza, abym mógł ją zapamiętać. Zmieńmy temat.";
-                }
-            }
+        if (!session.pending_question) return null;
+
+        if (["anuluj", "!anuluj", "nie wiem"].includes(text)) {
+            session.pending_question = "";
+            return "Okej, zapominam o tym pytaniu. Zmieńmy temat!";
         }
-        return null;
+
+        const questionToLearn = normalizeChatText(session.pending_question);
+        if (questionToLearn.length === 0) {
+            session.pending_question = "";
+            return "Zbyt krótka lub niejasna fraza, abym mógł ją zapamiętać. Zmieńmy temat.";
+        }
+
+        try {
+            const result = await teachAnswer(questionToLearn, originalText, session, db, conn, rethinkdb);
+            if (result === "error") return "Nie udało mi się tego zapisać. Spróbuj jeszcze raz.";
+            session.pending_question = "";
+            if (result === "duplicate") return "To już wiem! Ta odpowiedź jest już w mojej pamięci.";
+            return `Dzięki! Zrozumiałem. Będę to mówił w nastroju na poziomie: ${session.emotion}.`;
+        } catch (error) {
+            console.error("Błąd zapisu wyuczonej wiedzy:", error);
+            return "Nie udało mi się tego zapisać. Spróbuj jeszcze raz.";
+        }
     },
 
     findAnswer: async (text, session, conn, rethinkdb) => {
         try {
-            const cursor = await rethinkdb.table("Knowledge").run(conn);
-            const allKnowledge = await cursor.toArray();
-            const validKnowledge = allKnowledge.filter(k => k && typeof k.question === 'string' && k.question.length > 0);
+            const validKnowledge = await loadKnowledge(conn, rethinkdb);
 
             if (validKnowledge.length > 0 && text.length > 0) {
-                const questions = validKnowledge.map(k => k.question);
+                const questions = [...new Set(validKnowledge.map((entry) => entry.question))];
                 const matches = stringSimilarity.findBestMatch(text, questions);
-                
-                if (matches.bestMatch.rating > 0.65) { 
-                    const matchedQuestion = matches.bestMatch.target;
-                    session.last_matched = matchedQuestion; 
 
-                    const possibleAnswers = validKnowledge.filter(k => k.question === matchedQuestion);
+                if (matches.bestMatch.rating > 0.65) {
+                    const matchedQuestion = matches.bestMatch.target;
+                    session.last_matched = matchedQuestion;
+
+                    const possibleAnswers = validKnowledge
+                        .filter((entry) => entry.question === matchedQuestion)
+                        .map((entry) => ({ ...entry, emotionDistance: Math.abs((entry.learnedEmotion || 0) - session.emotion) }))
+                        .sort((a, b) => a.emotionDistance - b.emotionDistance);
+
                     if (possibleAnswers.length > 0) {
-                        possibleAnswers.forEach(ans => ans.emotionDistance = Math.abs((ans.learnedEmotion || 0) - session.emotion));
-                        possibleAnswers.sort((a, b) => a.emotionDistance - b.emotionDistance);
-                        
-                        const topCandidates = possibleAnswers.filter(ans => ans.emotionDistance <= possibleAnswers[0].emotionDistance + 1);
+                        const topCandidates = possibleAnswers.filter((entry) => entry.emotionDistance <= possibleAnswers[0].emotionDistance + 1);
                         return topCandidates[Math.floor(Math.random() * topCandidates.length)].answer;
                     }
                 }
             }
-        } catch (e) { console.error("Błąd bazy wiedzy:", e); }
+        } catch (error) {
+            console.error("Błąd bazy wiedzy:", error);
+        }
         return null;
     }
-}
+};
