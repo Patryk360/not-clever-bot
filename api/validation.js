@@ -9,8 +9,8 @@ const isText = (value, minLength, maxLength) => {
 module.exports = {
     validateChatInput: (sentence, key) => {
         if (!isText(sentence, 1, 500)) return { error: "Wiadomość musi mieć od 1 do 500 znaków." };
-        if (typeof key !== "string" || key.length === 0 || key.length > 128) return { error: "Nieprawidłowy klucz API." };
-        return { value: { sentence: sentence.trim(), key } };
+        if (key !== undefined && key !== null && (typeof key !== "string" || key.length > 128)) return { error: "Nieprawidłowy klucz API." };
+        return { value: { sentence: sentence.trim(), key: key || "" } };
     },
 
     validateLoginInput: (body) => {

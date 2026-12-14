@@ -55,9 +55,15 @@ module.exports = (app, express, http, path, conn, rethinkdb) => {
         res.render("html/main.html", {});
     });
 
+    require("../database/ensureTables.js")(conn, rethinkdb).catch((error) => {
+        console.error("Błąd tworzenia tabel:", error);
+    });
+
     app.use("/api/response", require("../api/response.js")(express.Router(), db, conn, rethinkdb));
     app.use("/dashboard/register", require("../api/dashboard/register.js")(express.Router(), db, conn, rethinkdb));
+    app.use("/dashboard/verify", require("../api/dashboard/verify.js")(express.Router(), db, conn, rethinkdb));
     app.use("/dashboard/login", require("../api/dashboard/login.js")(express.Router(), db, conn, rethinkdb));
+    app.use("/dashboard", require("../api/dashboard/dashboard.js")(express.Router(), db, conn, rethinkdb));
     app.use("/features", require("../api/dashboard/features.js")(express.Router(), db, conn, rethinkdb));
     app.use("/docs", require("../api/dashboard/docs.js")(express.Router(), db, conn, rethinkdb));
 

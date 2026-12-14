@@ -20,6 +20,7 @@ module.exports = {
             return `Baza wiedzy: ${count} odpowiedzi. Mój nastrój: ${session.emotion}. Moja osobowość: ${session.personality}.`;
         }
         if (text.startsWith("!ucz ")) {
+            if (!session.canTeach) return "Tylko zalogowani użytkownicy z kluczem API mogą mnie uczyć.";
             const parts = originalText.substring(5).split("|");
             if (parts.length === 2) {
                 const question = normalizeChatText(parts[0]);
@@ -46,11 +47,12 @@ module.exports = {
             return "Dostępne osobowości: mruk, optymista, neutralny.";
         }
         if (text === "!źle") {
+            if (!session.canTeach) return "Tylko zalogowani użytkownicy z kluczem API mogą usuwać wyuczone odpowiedzi.";
             if (session.last_matched) {
                 try {
-                    await rethinkdb.table("Knowledge").filter({ question: session.last_matched }).delete().run(conn);
+                    await rethinkdb.table("Knowledge").filter({ question: session.last_matched, ownerId: session.userId }).delete().run(conn);
                     invalidateKnowledgeCache();
-                    const response = `Przepraszam! Wyrzuciłem z pamięci wszystko, co wiedziałem o haśle: "${session.last_matched}". Naucz mnie tego ponownie!`;
+                    const response = `Przepraszam! Wyrzuciłem z pamięci Twoje odpowiedzi na hasło: "${session.last_matched}". Naucz mnie tego ponownie!`;
                     session.last_matched = "";
                     return response;
                 } catch (error) {
