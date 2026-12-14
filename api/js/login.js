@@ -5,8 +5,12 @@ $(document).ready(() => {
             username: $("#username").val(),
             password: $("#password").val()
         };
-        $.post("/dashboard/login", data).done(() => {
-            console.log("okej");
-        });
+        $.post("/dashboard/login", data)
+            .done(() => {
+                alert("Zalogowano.");
+            })
+            .fail((request) => {
+                alert(request.responseJSON?.error || "Logowanie nie jest jeszcze dostępne.");
+            });
     });
 });

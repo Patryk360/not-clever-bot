@@ -1,36 +1,49 @@
 "use strict";
 const db = require("../database/databaseFunctions.js");
-const rateLimit = require('express-rate-limit');
+const rateLimit = require("express-rate-limit");
+
 module.exports = (app, express, http, path, conn, rethinkdb) => {
-    app.use(express.urlencoded({ extended: true }));
-    app.use(express.json());
+    app.use(express.urlencoded({ extended: false, limit: "16kb" }));
+    app.use(express.json({ limit: "16kb" }));
     app.use(require("compression")());
     app.use(require("helmet")({
-        contentSecurityPolicy: false,
-        crossOriginEmbedderPolicy: false,
-        crossOriginOpenerPolicy: false,
-        crossOriginResourcePolicy: false,
-        dnsPrefetchControl: false,
-        expectCt: false,
-        frameguard: false,
-        hidePoweredBy: false,
-        hsts: false,
-        ieNoOpen: false,
-        noSniff: false,
-        originAgentCluster: false,
-        permittedCrossDomainPolicies: false,
-        referrerPolicy: false,
-        xssFilter: false
+        contentSecurityPolicy: {
+            directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'"],
+                styleSrc: ["'self'", "'unsafe-inline'"],
+                imgSrc: ["'self'", "data:"],
+                connectSrc: ["'self'"],
+                objectSrc: ["'none'"],
+                baseUri: ["'self'"],
+                frameAncestors: ["'none'"]
+            }
+        }
     }));
     app.use(require("cookie-parser")());
-    app.use(require("compression")());
+
     const apiLimiter = rateLimit({
         windowMs: 10 * 1000,
         max: 10,
-        message: "Zbyt wiele zapytań. Zwolnij trochę!"
+        standardHeaders: true,
+        legacyHeaders: false,
+        message: { error: "Zbyt wiele zapytań. Zwolnij trochę!" }
     });
+    const authLimiter = rateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: 20,
+        standardHeaders: true,
+        legacyHeaders: false,
+        message: { error: "Zbyt wiele prób. Spróbuj ponownie za kilka minut." }
+    });
+    const postOnly = (limiter) => (req, res, next) => {
+        if (req.method !== "POST") return next();
+        return limiter(req, res, next);
+    };
 
-    app.use('/api/', apiLimiter);
+    app.use("/api/", apiLimiter);
+    app.use("/dashboard/login", postOnly(authLimiter));
+    app.use("/dashboard/register", postOnly(authLimiter));
 
     const server = http.createServer(app);
 
@@ -43,10 +56,8 @@ module.exports = (app, express, http, path, conn, rethinkdb) => {
     });
 
     app.use("/api/response", require("../api/response.js")(express.Router(), db, conn, rethinkdb));
-    
     app.use("/dashboard/register", require("../api/dashboard/register.js")(express.Router(), db, conn, rethinkdb));
     app.use("/dashboard/login", require("../api/dashboard/login.js")(express.Router(), db, conn, rethinkdb));
-
     app.use("/features", require("../api/dashboard/features.js")(express.Router(), db, conn, rethinkdb));
     app.use("/docs", require("../api/dashboard/docs.js")(express.Router(), db, conn, rethinkdb));
 
@@ -65,11 +76,13 @@ module.exports = (app, express, http, path, conn, rethinkdb) => {
         });
     });
 
-    app.use((error, req, res) => {
-        res.status(500).render("html/httpStatus/500.html", {
+    app.use((error, req, res, next) => {
+        console.error(error);
+        if (res.headersSent) return next(error);
+        return res.status(500).render("html/httpStatus/500.html", {
             err: {
                 url: req.url,
-                code: error
+                code: "Wystąpił wewnętrzny błąd serwera."
             }
         });
     });
@@ -77,4 +90,4 @@ module.exports = (app, express, http, path, conn, rethinkdb) => {
     const listener = server.listen(process.env.PORT || 7070, () => {
         console.log("Panel uruchomiony na porcie " + listener.address().port);
     });
-}
+};

@@ -7,8 +7,6 @@
         <link href="/css/register.css" rel="stylesheet">
         <link rel="icon" type="image/x-icon" href="/images/logo.png">
         <title>Rejestracja - NotCleverBot</title>
-        <style>
-</style>
     </head>
     <body class="h-100">
         <%- include('partials/navbar.html', { }); %>
@@ -17,33 +15,33 @@
             <div class="row justify-content-center">
                 <div class="col-md-8 col-lg-5 register-card">
                     <h2 class="mb-4 text-center text-primary fw-bold">Stwórz nowe konto</h2>
-                    
+
                     <div class="mb-3">
                         <label for="usernameVal" class="form-label text-muted fw-semibold">Nazwa użytkownika</label>
-                        <input type="text" class="form-control rounded-pill px-3" id="usernameVal" placeholder="Edziooo">
+                        <input type="text" class="form-control rounded-pill px-3" id="usernameVal" placeholder="Edziooo" autocomplete="username" maxlength="32">
                     </div>
 
                     <div class="mb-3">
                         <label for="emailVal" class="form-label text-muted fw-semibold">Adres Email</label>
-                        <input type="email" class="form-control rounded-pill px-3" id="emailVal" placeholder="edzio@clever.com">
+                        <input type="email" class="form-control rounded-pill px-3" id="emailVal" placeholder="edzio@clever.com" autocomplete="email" maxlength="254">
                     </div>
 
                     <div class="mb-3">
                         <label for="passwordVal" class="form-label text-muted fw-semibold">Hasło</label>
-                        <input type="password" id="passwordVal" class="form-control rounded-pill px-3" placeholder="••••••••">
+                        <input type="password" id="passwordVal" class="form-control rounded-pill px-3" placeholder="••••••••" autocomplete="new-password" maxlength="128">
                         <div id="passwordHelpBlock" class="form-text small text-muted mt-2 px-2">
-                            Twoje hasło musi mieć od 8 do 20 znaków, zawierać litery i cyfry oraz nie może zawierać spacji, znaków specjalnych ani emotikonów.
+                            Twoje hasło musi mieć od 8 do 128 znaków. Znaki specjalne są dozwolone.
                         </div>
                     </div>
 
                     <div class="mb-4">
                         <label for="retypePasswordVal" class="form-label text-muted fw-semibold">Powtórz Hasło</label>
-                        <input type="password" id="retypePasswordVal" class="form-control rounded-pill px-3" placeholder="••••••••">
+                        <input type="password" id="retypePasswordVal" class="form-control rounded-pill px-3" placeholder="••••••••" autocomplete="new-password" maxlength="128">
                         <div id="progress-bar" class="mt-2"></div>
                     </div>
 
                     <button id="register" type="button" class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-sm">Zarejestruj się</button>
-                    
+
                     <p class="mt-4 text-center text-muted small">Masz już konto? <a href="/dashboard/login" class="text-decoration-none">Zaloguj się</a></p>
                 </div>
             </div>
@@ -53,7 +51,6 @@
 
         <script src="/bootstrap/js/bootstrap.bundle.min.js"></script>
         <script src="/jquery"></script>
-        <script src="/js/main.js"></script>
         <script src="/js/register.js"></script>
     </body>
 </html>
