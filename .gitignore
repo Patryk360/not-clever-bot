@@ -102,3 +102,7 @@ dist
 
 # TernJS port file
 .tern-port
+
+# IDE and Yarn local state
+.idea/
+.yarn/install-state.gz
