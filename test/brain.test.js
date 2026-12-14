@@ -24,7 +24,7 @@ test("handleMemory stores the user name in the session", () => {
 
 test("updateEmotion clamps the emotion score to the session range", () => {
     const session = { emotion: 4, personality: "neutralny" };
-    updateEmotion("super", session, 0);
+    updateEmotion("super", session, 5);
     assert.equal(session.emotion, 5);
 });
 

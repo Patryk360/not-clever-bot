@@ -1,31 +1,39 @@
+"use strict";
+const blockedNames = new Set([
+    "zmęczony", "zmęczona", "głodny", "głodna", "smutny", "smutna", "szczęśliwy", "szczęśliwa",
+    "chory", "chora", "zajęty", "zajęta", "gotowy", "gotowa", "pewien", "pewna", "ciekaw", "ciekawa",
+    "zły", "zła", "dobry", "dobra", "nowy", "nowa", "sam", "sama", "tutaj", "stąd", "zadowolony", "zadowolona"
+]);
+
+const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+
 module.exports = {
-    handleMemory: (rawText, session) => {
-        const nameMatch = rawText.match(/(na imię mam|jestem) ([a-ząćęłńóśźż]+)/i);
-        if (nameMatch && !rawText.includes("kim")) {
-            const imie = nameMatch[2].charAt(0).toUpperCase() + nameMatch[2].slice(1);
-            session.memory.name = imie;
-            return `Zapamiętam to! Miło mi Cię poznać, ${imie}.`;
+    handleMemory: (rawText, session, originalText) => {
+        const text = originalText || rawText;
+        const explicitMatch = text.match(/(?:na imię mam|nazywam się)\s+([a-ząćęłńóśźż]+)/i);
+        const implicitMatch = text.match(/(?:^|\s)jestem\s+([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)/);
+        const nameMatch = explicitMatch || implicitMatch;
+
+        if (nameMatch && !blockedNames.has(nameMatch[1].toLowerCase()) && !rawText.includes("kim")) {
+            const name = capitalize(nameMatch[1]);
+            session.memory.name = name;
+            return `Zapamiętam to! Miło mi Cię poznać, ${name}.`;
         }
         if ((rawText.includes("jak mam na imię") || rawText.includes("kim jestem")) && session.memory.name) {
-            return `Przecież mówiłeś mi, że jesteś ${session.memory.name}!`;
+            return `Pamiętam — masz na imię ${session.memory.name}!`;
         }
         return null;
     },
 
     updateEmotion: (text, session, textEmotionScore) => {
         let emotionMod = textEmotionScore;
-        const negativeWords = ['głupi', 'zły', 'nienawidzę', 'spadaj', 'nudny', 'źle'];
-        const positiveWords = ['super', 'fajnie', 'dobrze', 'dzięki', 'kocham', 'świetnie', 'mądry'];
-
-        for (const word of negativeWords) { if (text.includes(word)) emotionMod -= 2; }
-        for (const word of positiveWords) { if (text.includes(word)) emotionMod += 2; }
 
         if (session.personality === "mruk") {
-            if (emotionMod > 0) emotionMod = Math.floor(emotionMod / 2); 
-            if (emotionMod < 0) emotionMod *= 2; 
+            if (emotionMod > 0) emotionMod = Math.floor(emotionMod / 2);
+            if (emotionMod < 0) emotionMod *= 2;
         } else if (session.personality === "optymista") {
-            if (emotionMod > 0) emotionMod *= 2; 
-            if (emotionMod < 0) emotionMod = Math.floor(emotionMod / 2); 
+            if (emotionMod > 0) emotionMod *= 2;
+            if (emotionMod < 0) emotionMod = Math.floor(emotionMod / 2);
         }
 
         session.emotion += emotionMod;
@@ -39,4 +47,4 @@ module.exports = {
         if (session.emotion >= 3) return `${rawAnswer} 😊`;
         return rawAnswer;
     }
-}
+};
