@@ -55,8 +55,19 @@ module.exports = (app, express, http, path, conn, rethinkdb) => {
         res.render("html/main.html", {});
     });
 
-    require("../database/ensureTables.js")(conn, rethinkdb).catch((error) => {
-        console.error("Błąd tworzenia tabel:", error);
+    app.get("/health", async (req, res) => {
+        try {
+            if (conn && typeof conn.isOpen === "function" && !conn.isOpen()) {
+                throw new Error("Połączenie z bazą danych jest zamknięte.");
+            }
+            await Promise.race([
+                rethinkdb.expr(1).run(conn),
+                new Promise((resolve, reject) => setTimeout(() => reject(new Error("Baza danych nie odpowiada.")), 2000))
+            ]);
+            return res.json({ status: "ok", database: "ok" });
+        } catch (error) {
+            return res.status(503).json({ status: "error", database: "unavailable" });
+        }
     });
 
     app.use("/api/response", require("../api/response.js")(express.Router(), db, conn, rethinkdb));
@@ -96,4 +107,5 @@ module.exports = (app, express, http, path, conn, rethinkdb) => {
     const listener = server.listen(process.env.PORT || 7070, () => {
         console.log("Panel uruchomiony na porcie " + listener.address().port);
     });
+    return server;
 };

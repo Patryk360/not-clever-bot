@@ -21,7 +21,7 @@ module.exports = {
                 if (!Array.isArray(session.history)) session.history = [];
                 if (!session.memory || typeof session.memory !== "object") session.memory = {};
             } else {
-                const insertResult = await db.insert(rethinkdb, conn, "Sessions", { apiKey, ...defaultSession() });
+                const insertResult = await db.insert(rethinkdb, conn, "Sessions", { apiKey, ...defaultSession(), updatedAt: new Date() });
                 if (insertResult && Array.isArray(insertResult.generated_keys) && insertResult.generated_keys[0]) {
                     session.id = insertResult.generated_keys[0];
                 }
@@ -45,7 +45,8 @@ module.exports = {
                 memory: session.memory,
                 personality: session.personality,
                 last_matched: session.last_matched || "",
-                pending_question: session.pending_question || ""
+                pending_question: session.pending_question || "",
+                updatedAt: new Date()
             }).run(conn);
         } catch (error) {
             console.error("Błąd aktualizacji sesji:", error);
