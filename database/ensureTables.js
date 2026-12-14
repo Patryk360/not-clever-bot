@@ -1,10 +1,10 @@
 "use strict";
 const tables = {
     Users: ["usernameLower", "email", "apiKeyHash", "verificationTokenHash"],
-    AuthSessions: ["tokenHash", "userId"],
-    Sessions: ["apiKey"],
+    AuthSessions: ["tokenHash", "userId", "expiresAt"],
+    Sessions: ["apiKey", "updatedAt"],
     Knowledge: ["question", "ownerId"],
-    Data: []
+    Data: ["timestamp"]
 };
 
 module.exports = async (conn, rethinkdb) => {
