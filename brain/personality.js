@@ -11,7 +11,7 @@ module.exports = {
     handleMemory: (rawText, session, originalText) => {
         const text = originalText || rawText;
         const explicitMatch = text.match(/(?:na imię mam|nazywam się)\s+([a-ząćęłńóśźż]+)/i);
-        const implicitMatch = text.match(/(?:^|\s)jestem\s+([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)/);
+        const implicitMatch = text.match(/(?:^|\s)[Jj]estem\s+([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)/);
         const nameMatch = explicitMatch || implicitMatch;
 
         if (nameMatch && !blockedNames.has(nameMatch[1].toLowerCase()) && !rawText.includes("kim")) {
