@@ -27,6 +27,7 @@
                 <h4 class="mt-4 text-dark fw-semibold">🧠 Jak bot się uczy?</h4>
                 <p>Jeśli zadasz botowi pytanie, na które nie zna odpowiedzi, szczerze Ci o tym powie, pytając: <em class="text-muted">"Nie wiem jak odpowiedzieć na to pytanie. Co mam na to mówić?"</em>.</p>
                 <p>To, co napiszesz mu w kolejnej wiadomości, zostanie trwale zapamiętane w jego bazie danych! Jeśli zmienisz zdanie i nie chcesz go uczyć, po prostu napisz <code>anuluj</code>.</p>
+                <p><strong>Ważne:</strong> uczyć bota mogą tylko zalogowani użytkownicy. Załóż konto, potwierdź je linkiem z maila, wygeneruj klucz API w dashboardzie i wpisz go na stronie czatu. Goście mogą rozmawiać, ale ich odpowiedzi nie zapisują się jako wiedza. Bot ma też wbudowaną wiedzę startową (m.in. o sobie, swoim twórcy i podstawowych faktach), a pytania dopasowuje nawet wtedy, gdy napiszesz je bez polskich znaków.</p>
 
                 <h4 class="mt-4 text-dark fw-semibold">❤️ Pamięć i Nastroje</h4>
                 <ul class="mb-0">
@@ -56,7 +57,7 @@
                             </tr>
                             <tr>
                                 <td><code>!źle</code></td>
-                                <td>Użyj tej komendy natychmiast, gdy bot powie coś głupiego. Bot usunie swoją ostatnią odpowiedź z bazy danych!</td>
+                                <td>Użyj tej komendy natychmiast, gdy bot powie coś głupiego. Bot usunie z bazy Twoje odpowiedzi na ostatnio dopasowane pytanie.</td>
                             </tr>
                             <tr>
                                 <td><code>!osobowość &lt;typ&gt;</code></td>
@@ -64,7 +65,7 @@
                             </tr>
                             <tr>
                                 <td><code>!stats</code></td>
-                                <td>Wyświetla obecne statystyki bota: jego aktualny nastrój, wybraną osobowość oraz liczbę słów w bazie.</td>
+                                <td>Wyświetla obecne statystyki bota: jego aktualny nastrój, wybraną osobowość oraz liczbę wyuczonych odpowiedzi w bazie wiedzy.</td>
                             </tr>
                             <tr>
                                 <td><code>!reset</code></td>
@@ -92,11 +93,19 @@
                     </div>
                     <div class="col-md-6">
                         <h5 class="text-dark fw-semibold">🧮 Kalkulator</h5>
-                        <p class="text-muted">Wyślij równanie matematyczne, a on natychmiast je rozwiąże.<br>Przykład: <code>sqrt(16) + sin(90)</code>.</p>
+                        <p class="text-muted">Wyślij równanie matematyczne, a on natychmiast je rozwiąże.<br>Przykład: <code>sqrt(16) + 2*3</code>. Funkcje trygonometryczne liczone są w radianach.</p>
                     </div>
                     <div class="col-md-6">
                         <h5 class="text-dark fw-semibold">🎲 Rzut monetą</h5>
                         <p class="text-muted">Napisz <code>Rzuć monetą</code>. Uwaga: Jeśli bot jest wściekły, może oszukiwać i ukraść Ci monetę!</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="text-dark fw-semibold">🎯 Kostka i losowanie</h5>
+                        <p class="text-muted">Napisz <code>Rzuć kostką</code> albo <code>Losowa liczba od 1 do 10</code>, a bot wylosuje za Ciebie.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="text-dark fw-semibold">📅 Data i godzina</h5>
+                        <p class="text-muted">Zapytaj <code>Która godzina?</code> albo <code>Jaki dziś dzień?</code> — bot poda aktualny czas, datę i dzień tygodnia.</p>
                     </div>
                 </div>
             </div>

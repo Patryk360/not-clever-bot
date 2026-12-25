@@ -3,7 +3,7 @@ const { normalizeChatText } = require("./utils");
 const { getSession, updateSession } = require("./databaseHelper");
 const { handleCommands } = require("./commandsHandler");
 const { handleMemory, updateEmotion, applyModifiers } = require("./personality");
-const { handleTime, handleWeather, handleMath, handleWikipedia, handleMinigames } = require("./features");
+const { handleTime, handleWeather, handleMath, handleWikipedia, handleWikipediaQuestion, handleMinigames } = require("./features");
 const { handleNaturalLearning, findAnswer } = require("./knowledge");
 
 module.exports = {
@@ -29,6 +29,7 @@ module.exports = {
         if (!rawAnswer) rawAnswer = handleMath(rawText);
         if (!rawAnswer) rawAnswer = await handleWikipedia(originalText, session);
         if (!rawAnswer) rawAnswer = await findAnswer(text, session, conn, rethinkdb);
+        if (!rawAnswer) rawAnswer = await handleWikipediaQuestion(originalText, session);
 
         if (!rawAnswer) {
             session.last_matched = "";

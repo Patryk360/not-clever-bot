@@ -3,6 +3,7 @@ const db = require("../database/databaseFunctions.js");
 const rateLimit = require("express-rate-limit");
 
 module.exports = (app, express, http, path, conn, rethinkdb) => {
+    app.set("trust proxy", "loopback");
     app.use(express.urlencoded({ extended: false, limit: "16kb" }));
     app.use(express.json({ limit: "16kb" }));
     app.use(require("compression")());
