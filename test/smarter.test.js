@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { foldDiacritics, diceCoefficient, tokenOverlap, matchScore } = require("../brain/utils.js");
 const defaultKnowledge = require("../brain/defaultKnowledge.js");
-const { pickAnswer } = require("../brain/knowledge.js");
+const { pickAnswer, isKnownQuestion } = require("../brain/knowledge.js");
 
 test("foldDiacritics removes Polish diacritics", () => {
     assert.equal(foldDiacritics("zażółć gęślą jaźń"), "zazolc gesla jazn");
@@ -46,4 +46,11 @@ test("pickAnswer finds default knowledge and tolerates missing diacritics", () =
 test("pickAnswer returns null for unrelated text", () => {
     const session = { emotion: 0, last_matched: "" };
     assert.equal(pickAnswer("przepis na sernik baskijski krok po kroku", session, defaultKnowledge), null);
+});
+
+test("isKnownQuestion recognizes built-in questions for the learning guard", () => {
+    assert.equal(isKnownQuestion("kto cię stworzył"), true);
+    assert.equal(isKnownQuestion("jak sie nazywasz"), true);
+    assert.equal(isKnownQuestion("cześć"), true);
+    assert.equal(isKnownQuestion("przepis na sernik baskijski krok po kroku"), false);
 });

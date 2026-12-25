@@ -27,8 +27,8 @@ module.exports = {
         if (!rawAnswer) rawAnswer = handleTime(text);
         if (!rawAnswer) rawAnswer = await handleWeather(rawText);
         if (!rawAnswer) rawAnswer = handleMath(rawText);
-        if (!rawAnswer) rawAnswer = await handleWikipedia(originalText, session);
         if (!rawAnswer) rawAnswer = await findAnswer(text, session, conn, rethinkdb);
+        if (!rawAnswer) rawAnswer = await handleWikipedia(originalText, session);
         if (!rawAnswer) rawAnswer = await handleWikipediaQuestion(originalText, session);
 
         if (!rawAnswer) {

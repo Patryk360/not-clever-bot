@@ -84,7 +84,7 @@ module.exports = {
 
             if (query.length > 2) {
                 const axiosConfig = {
-                    headers: { "User-Agent": "NotCleverBot/0.2.1 (web chatbot)" },
+                    headers: { "User-Agent": "NotCleverBot/0.2.2 (web chatbot)" },
                     timeout: 5000
                 };
                 const searchUrl = `https://pl.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json`;
@@ -118,7 +118,7 @@ module.exports = {
         if (query.length < 3) return null;
         try {
             const axiosConfig = {
-                headers: { "User-Agent": "NotCleverBot/0.2.1 (web chatbot)" },
+                headers: { "User-Agent": "NotCleverBot/0.2.2 (web chatbot)" },
                 timeout: 5000
             };
             const searchUrl = `https://pl.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json`;

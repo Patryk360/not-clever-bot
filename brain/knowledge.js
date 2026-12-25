@@ -60,10 +60,17 @@ const pickAnswer = (text, session, entries) => {
     return topCandidates[Math.floor(Math.random() * topCandidates.length)].answer;
 };
 
+const isKnownQuestion = (text) => {
+    if (!text) return false;
+    const probe = { emotion: 0, last_matched: "" };
+    return pickAnswer(text, probe, defaultKnowledge) !== null;
+};
+
 module.exports = {
     invalidateKnowledgeCache,
     teachAnswer,
     pickAnswer,
+    isKnownQuestion,
 
     handleNaturalLearning: async (text, originalText, session, db, conn, rethinkdb) => {
         if (!session.pending_question || !session.canTeach) return null;
@@ -71,6 +78,11 @@ module.exports = {
         if (["anuluj", "!anuluj", "nie wiem"].includes(text)) {
             session.pending_question = "";
             return "Okej, zapominam o tym pytaniu. Zmieńmy temat!";
+        }
+
+        if (originalText.includes("?") || isKnownQuestion(text)) {
+            session.pending_question = "";
+            return null;
         }
 
         const questionToLearn = normalizeChatText(session.pending_question);

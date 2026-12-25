@@ -13,6 +13,16 @@ module.exports = (app, db, conn, rethinkdb) => {
         }
     });
 
+    app.get("/session", async (req, res) => {
+        try {
+            const user = await getAuthUser(req, conn, rethinkdb);
+            if (!user) return res.json({ loggedIn: false });
+            return res.json({ loggedIn: true, username: user.username });
+        } catch (error) {
+            return res.json({ loggedIn: false });
+        }
+    });
+
     app.post("/api-key", async (req, res) => {
         try {
             const user = await getAuthUser(req, conn, rethinkdb);
