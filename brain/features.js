@@ -4,9 +4,17 @@ const { normalizeCityName } = require("./utils");
 
 module.exports = {
     handleTime: (text) => {
+        const now = new Date();
         if (text.includes("która godzina") || text.includes("jaki czas")) {
-            const now = new Date();
             return `Teraz jest ${now.getHours()}:${now.getMinutes().toString().padStart(2, "0")}.`;
+        }
+        if (text.includes("jaka data") || text.includes("jaki dziś dzień") || text.includes("jaki jest dzisiaj dzień") || text.includes("który dziś")) {
+            const formatted = now.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+            return `Dziś jest ${formatted}.`;
+        }
+        if (text.includes("jaki dzień tygodnia")) {
+            const dayName = now.toLocaleDateString("pl-PL", { weekday: "long" });
+            return `Dziś jest ${dayName}.`;
         }
         return null;
     },
@@ -76,7 +84,7 @@ module.exports = {
 
             if (query.length > 2) {
                 const axiosConfig = {
-                    headers: { "User-Agent": "NotCleverBot/0.1.3 (web chatbot)" },
+                    headers: { "User-Agent": "NotCleverBot/0.2.0 (web chatbot)" },
                     timeout: 5000
                 };
                 const searchUrl = `https://pl.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json`;
@@ -99,6 +107,37 @@ module.exports = {
         return null;
     },
 
+    handleWikipediaQuestion: async (originalText, session) => {
+        const cleaned = originalText.replace(/\?/g, "").trim();
+        const isQuestion = originalText.includes("?") || /^(kto|co|gdzie|kiedy|dlaczego|jak|ile|czym|który|która|które)\b/i.test(cleaned);
+        if (!isQuestion || cleaned.length < 4) return null;
+        const query = cleaned
+            .replace(/^(powiedz mi|powiedz|wyjaśnij mi|wyjaśnij|opowiedz o|opowiedz mi o)\s+/i, "")
+            .replace(/^(co to jest|co to są|kto to jest|kto to są|czym jest|czym są|co to|kto to)\s+/i, "")
+            .trim();
+        if (query.length < 3) return null;
+        try {
+            const axiosConfig = {
+                headers: { "User-Agent": "NotCleverBot/0.2.0 (web chatbot)" },
+                timeout: 5000
+            };
+            const searchUrl = `https://pl.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json`;
+            const searchResponse = await axios.get(searchUrl, axiosConfig);
+            if (searchResponse.data && searchResponse.data.query && searchResponse.data.query.search.length > 0) {
+                const bestTitle = searchResponse.data.query.search[0].title;
+                const summaryUrl = `https://pl.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(bestTitle.replace(/ /g, "_"))}`;
+                const response = await axios.get(summaryUrl, axiosConfig);
+                if (response.data && response.data.extract) {
+                    session.last_topic = bestTitle;
+                    return `Z Wikipedii: ${response.data.extract}`;
+                }
+            }
+        } catch (error) {
+            console.error("Błąd Wikipedii:", error.message);
+        }
+        return null;
+    },
+
     handleMinigames: (text, session) => {
         if (text.includes("rzut monetą") || text.includes("rzuć monetą")) {
             const result = Math.random() > 0.5 ? "orzeł" : "reszka";
@@ -106,6 +145,24 @@ module.exports = {
                 return `Rzucam... Wypadł ${result}, ale wiesz co? Zabieram tę monetę. Radź sobie sam.`;
             }
             return `Rzuciłem wirtualną monetą! Wypada: **${result.toUpperCase()}**!`;
+        }
+        if (text.includes("rzuć kostką") || text.includes("rzut kostką")) {
+            const result = Math.floor(Math.random() * 6) + 1;
+            return `Rzuciłem kostką! Wypadło: **${result}**.`;
+        }
+        const randomMatch = text.match(/losowa liczba(?: od (\d+))?(?: do (\d+))?/);
+        if (randomMatch) {
+            const min = randomMatch[1] ? parseInt(randomMatch[1], 10) : 1;
+            const max = randomMatch[2] ? parseInt(randomMatch[2], 10) : 100;
+            if (Number.isFinite(min) && Number.isFinite(max) && max > min && max - min <= 1000000) {
+                const result = Math.floor(Math.random() * (max - min + 1)) + min;
+                return `Losuję liczbę od ${min} do ${max}: **${result}**.`;
+            }
+            return "Podaj poprawny zakres, np. losowa liczba od 1 do 10.";
+        }
+        if (text.includes("wylosuj liczbę") || text.includes("losuj liczbę")) {
+            const result = Math.floor(Math.random() * 100) + 1;
+            return `Losuję liczbę od 1 do 100: **${result}**.`;
         }
         return null;
     }

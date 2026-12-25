@@ -1,6 +1,6 @@
 "use strict";
-const stringSimilarity = require("string-similarity");
-const { normalizeChatText } = require("./utils");
+const { normalizeChatText, matchScore } = require("./utils");
+const defaultKnowledge = require("./defaultKnowledge");
 
 let knowledgeCache = null;
 let knowledgeCacheTime = 0;
@@ -36,9 +36,34 @@ const teachAnswer = async (question, answer, session, db, conn, rethinkdb) => {
     return "saved";
 };
 
+const pickAnswer = (text, session, entries) => {
+    const questions = [...new Set(entries.map((entry) => entry.question))];
+    let bestQuestion = null;
+    let bestScore = 0;
+    for (const question of questions) {
+        const score = matchScore(text, question);
+        if (score > bestScore) {
+            bestScore = score;
+            bestQuestion = question;
+        }
+    }
+    if (!bestQuestion || bestScore < 0.55) return null;
+
+    const possibleAnswers = entries
+        .filter((entry) => entry.question === bestQuestion)
+        .map((entry) => ({ ...entry, emotionDistance: Math.abs((entry.learnedEmotion || 0) - session.emotion) }))
+        .sort((a, b) => a.emotionDistance - b.emotionDistance);
+    if (possibleAnswers.length === 0) return null;
+
+    session.last_matched = bestQuestion;
+    const topCandidates = possibleAnswers.filter((entry) => entry.emotionDistance <= possibleAnswers[0].emotionDistance + 1);
+    return topCandidates[Math.floor(Math.random() * topCandidates.length)].answer;
+};
+
 module.exports = {
     invalidateKnowledgeCache,
     teachAnswer,
+    pickAnswer,
 
     handleNaturalLearning: async (text, originalText, session, db, conn, rethinkdb) => {
         if (!session.pending_question || !session.canTeach) return null;
@@ -67,31 +92,14 @@ module.exports = {
     },
 
     findAnswer: async (text, session, conn, rethinkdb) => {
+        if (!text || text.length === 0) return null;
         try {
-            const validKnowledge = await loadKnowledge(conn, rethinkdb);
-
-            if (validKnowledge.length > 0 && text.length > 0) {
-                const questions = [...new Set(validKnowledge.map((entry) => entry.question))];
-                const matches = stringSimilarity.findBestMatch(text, questions);
-
-                if (matches.bestMatch.rating > 0.65) {
-                    const matchedQuestion = matches.bestMatch.target;
-                    session.last_matched = matchedQuestion;
-
-                    const possibleAnswers = validKnowledge
-                        .filter((entry) => entry.question === matchedQuestion)
-                        .map((entry) => ({ ...entry, emotionDistance: Math.abs((entry.learnedEmotion || 0) - session.emotion) }))
-                        .sort((a, b) => a.emotionDistance - b.emotionDistance);
-
-                    if (possibleAnswers.length > 0) {
-                        const topCandidates = possibleAnswers.filter((entry) => entry.emotionDistance <= possibleAnswers[0].emotionDistance + 1);
-                        return topCandidates[Math.floor(Math.random() * topCandidates.length)].answer;
-                    }
-                }
-            }
+            const learned = await loadKnowledge(conn, rethinkdb);
+            const learnedAnswer = pickAnswer(text, session, learned);
+            if (learnedAnswer) return learnedAnswer;
         } catch (error) {
             console.error("Błąd bazy wiedzy:", error);
         }
-        return null;
+        return pickAnswer(text, session, defaultKnowledge);
     }
 };
